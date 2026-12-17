@@ -14,8 +14,8 @@ type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
 const initial={Headwear:0,Outfit:0,Skin:0,Cheek:0,Background:1}
 const teams=[
- {name:'Ferrari',Headwear:0,Outfit:0,color:'#d82532'},
- {name:'McLaren',Headwear:4,Outfit:2,color:'#ff8700'},
+ {name:'Ferrari',hats:[0,1,2,3],Outfit:0,color:'#d82532'},
+ {name:'McLaren',hats:[4,5,6,7],Outfit:2,color:'#ff8700'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
@@ -84,6 +84,18 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
 function Studio(){
  const canvas=useRef<HTMLCanvasElement>(null)
  const [look,set]=useState(initial)
+ const teamHats=teams.find(team=>team.hats.includes(look.Headwear))!.hats
+ function choices(tab:Tab){
+   return tab==='Headwear'?teamHats:options[tab].map((_,i)=>i)
+ }
+ function surprise(){
+   const next={...look}
+   for(const tab of tabs){
+     const pool=choices(tab)
+     next[tab]=pool[Math.floor(Math.random()*pool.length)]
+   }
+   set(next)
+ }
  const [tab,select]=useState<Tab|'Team'>('Team')
  const [photo,setPhoto]=useState<Photo|null>(null)
  const [message,notify]=useState('')
@@ -121,19 +133,19 @@ function Studio(){
  <section><article>
  <canvas width="1080" height="1080" ref={canvas} aria-label="Avatar preview"/>
  <div className="tools"><button onClick={()=>{clearPhoto();set(initial);select("Team")}}>↺ Reset</button>
- <button onClick={()=>set(Object.fromEntries(tabs.map(t=>[t,Math.floor(Math.random()*options[t].length)])) as typeof initial)}>✦ Surprise me</button></div>
+ <button onClick={surprise}>✦ Surprise me</button></div>
  </article><aside>
  <small>PADDOCK COLLECTION　 /　 01</small>
  <h1>Make your fan PFP</h1>
  <nav><button aria-pressed={tab==='Team'} onClick={()=>select('Team')}>Team</button>{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
  {tab==='Team'?<div className="teams">
  <h2>Choose your team</h2>
- <p>Start with a team look, then mix any headwear and outfit.</p>
+ <p>Choose your team’s headwear, then mix in any outfit.</p>
  <div>{teams.map(team=><button key={team.name} onClick={()=>{
-   set({...look,Headwear:team.Headwear,Outfit:team.Outfit,Cheek:0})
+   set({...look,Headwear:team.hats[0],Outfit:team.Outfit,Cheek:0})
    select('Headwear')
  }}>
- <i style={{backgroundPosition:team.Headwear===0?'0 0':'0 100%'}}/>
+ <i style={{backgroundPosition:team.hats[0]===0?'0 0':'0 100%'}}/>
  <span style={{borderColor:team.color}}>{team.name} →</span>
  </button>)}</div></div>:<>
  {tab==='Background'&&<div className="upload">
@@ -149,7 +161,7 @@ function Studio(){
  <label key={key}>{key}<input type="range" min={key==='Zoom'?100:0} max={key==='Zoom'?300:100}
  value={photo[key]} onChange={e=>setPhoto({...photo,[key]:e.target.valueAsNumber})}/></label>)}
  </div>}
- <div className="grid">{options[tab].map((v,i)=>
+ <div className="grid">{choices(tab).map(i=>({i,v:options[tab][i]})).map(({v,i})=>
  <button key={v} aria-label={tab+' '+v} aria-pressed={look[tab]===i&&!(tab==='Background'&&photo)} onClick={()=>{
    if(tab==='Background')clearPhoto()
    set({...look,[tab]:i})
