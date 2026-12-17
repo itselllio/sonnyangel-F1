@@ -28,3 +28,16 @@ aside{max-width:480px;margin:auto}small,h1{display:none}
 header{padding:15px 0;font-size:18px}button{font-size:12px}
 .tools{margin:8px 0;gap:14px}.grid{min-height:0;gap:6px;margin:14px 0}
 .grid button{font-size:10px}i{width:min(72px,95%)}}
+.teams,.upload{margin:18px 0}
+.teams h2{margin:0;font-size:20px}
+aside p{color:#71695f;font-size:13px;margin:6px 0 12px}
+.teams div{display:flex;gap:12px}
+.teams button{flex:1;background:white;border-radius:16px;border:1px solid #eee7dd}
+.teams button:hover{border-color:#18294b}
+.teams i{width:105px}
+.teams span{border-left:5px solid;padding-left:8px}
+.upload button{padding:9px 16px;border-radius:18px;background:#eee9df;margin-right:10px}
+.upload label{display:grid;grid-template-columns:95px 1fr;align-items:center;font-size:13px;min-height:32px}
+.upload input{accent-color:#18294b}
+.upload+.grid{min-height:0}
+@media(max-width:420px){nav button{font-size:clamp(10px,2.9vw,12px)}}

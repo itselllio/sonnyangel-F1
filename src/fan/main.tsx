@@ -13,11 +13,15 @@ const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:c
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
 const initial={Headwear:0,Outfit:0,Skin:0,Cheek:0,Background:1}
-function draw(canvas:HTMLCanvasElement,look:typeof initial){
+const teams=[
+ {name:'Ferrari',Headwear:0,Outfit:0,color:'#d82532'},
+ {name:'McLaren',Headwear:4,Outfit:2,color:'#ff8700'},
+]
+type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
+function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  const ctx=canvas.getContext('2d')!
  const {Headwear:h,Outfit:o,Skin:s,Cheek:n,Background:b}=look
- ctx.fillStyle=colors[b]
- ctx.fillRect(0,0,1080,1080)
+ ctx.clearRect(0,0,1080,1080)
  ctx.save()
  ctx.scale(2.7,2.7)
  ctx.translate(-22,3)
@@ -54,8 +58,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial){
  ctx.lineTo(443,0)
  ctx.lineTo(0,0)
  ctx.closePath()
- ctx.fillStyle=colors[b]
- ctx.fillRect(0,0,443,360)
+ ctx.clearRect(0,0,443,360)
  tile(h)
  ctx.restore()
  if(n){
@@ -66,12 +69,47 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial){
    ctx.fillText(numbers[n],0,0)
  }
  ctx.restore()
+ ctx.save()
+ ctx.globalCompositeOperation='destination-over'
+ if(photo){
+   const {image,Zoom,Horizontal,Vertical}=photo
+   const size=Math.min(image.naturalWidth,image.naturalHeight)*100/Zoom
+   ctx.drawImage(image,(image.naturalWidth-size)*Horizontal/100,
+     (image.naturalHeight-size)*Vertical/100,size,size,0,0,1080,1080)
+ }
+ ctx.fillStyle=colors[b]
+ ctx.fillRect(0,0,1080,1080)
+ ctx.restore()
 }
 function Studio(){
  const canvas=useRef<HTMLCanvasElement>(null)
  const [look,set]=useState(initial)
- const [tab,select]=useState<Tab>('Headwear')
- useLayoutEffect(()=>draw(canvas.current!,look),[look])
+ const [tab,select]=useState<Tab|'Team'>('Team')
+ const [photo,setPhoto]=useState<Photo|null>(null)
+ const [message,notify]=useState('')
+ const request=useRef(0)
+ const input=useRef<HTMLInputElement>(null)
+ useLayoutEffect(()=>draw(canvas.current!,look,photo),[look,photo])
+ function clearPhoto(){
+   request.current++
+   setPhoto(null)
+   notify('')
+ }
+ async function upload(file:File){
+   const id=++request.current
+   notify('Loading photo…')
+   const image=new Image()
+   const url=URL.createObjectURL(file)
+   try{
+     image.src=url
+     await image.decode()
+     if(id!==request.current)return
+     setPhoto({image,Zoom:100,Horizontal:50,Vertical:50})
+     notify('')
+   }catch{
+     if(id===request.current)notify('Unable to open this image. Try a JPEG or PNG.')
+   }finally{URL.revokeObjectURL(url)}
+ }
  function download(){
    const link=document.createElement('a')
    link.href=canvas.current!.toDataURL()
@@ -82,17 +120,43 @@ function Studio(){
  <header><b>Sonny Angel × F1</b><span>FAN STUDIO</span></header>
  <section><article>
  <canvas width="1080" height="1080" ref={canvas} aria-label="Avatar preview"/>
- <div className="tools"><button onClick={()=>set(initial)}>↺ Reset</button>
+ <div className="tools"><button onClick={()=>{clearPhoto();set(initial);select("Team")}}>↺ Reset</button>
  <button onClick={()=>set(Object.fromEntries(tabs.map(t=>[t,Math.floor(Math.random()*options[t].length)])) as typeof initial)}>✦ Surprise me</button></div>
  </article><aside>
  <small>PADDOCK COLLECTION　 /　 01</small>
  <h1>Make your fan PFP</h1>
- <nav>{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
+ <nav><button aria-pressed={tab==='Team'} onClick={()=>select('Team')}>Team</button>{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
+ {tab==='Team'?<div className="teams">
+ <h2>Choose your team</h2>
+ <p>Start with a team look, then mix any headwear and outfit.</p>
+ <div>{teams.map(team=><button key={team.name} onClick={()=>{
+   set({...look,Headwear:team.Headwear,Outfit:team.Outfit,Cheek:0})
+   select('Headwear')
+ }}>
+ <i style={{backgroundPosition:team.Headwear===0?'0 0':'0 100%'}}/>
+ <span style={{borderColor:team.color}}>{team.name} →</span>
+ </button>)}</div></div>:<>
+ {tab==='Background'&&<div className="upload">
+ <input hidden ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{
+   const file=e.target.files?.[0]
+   e.target.value=''
+   if(file)void upload(file)
+ }}/>
+ <button onClick={()=>input.current?.click()}>{photo?'Replace photo':'+ Upload photo'}</button>
+ {photo&&<button onClick={clearPhoto}>Remove</button>}
+ <p role="status">{message||'Your photo stays on this device.'}</p>
+ {photo&&(['Zoom','Horizontal','Vertical'] as const).map(key=>
+ <label key={key}>{key}<input type="range" min={key==='Zoom'?100:0} max={key==='Zoom'?300:100}
+ value={photo[key]} onChange={e=>setPhoto({...photo,[key]:e.target.valueAsNumber})}/></label>)}
+ </div>}
  <div className="grid">{options[tab].map((v,i)=>
- <button key={v} aria-label={tab+' '+v} aria-pressed={look[tab]===i} onClick={()=>set({...look,[tab]:i})}>
+ <button key={v} aria-label={tab+' '+v} aria-pressed={look[tab]===i&&!(tab==='Background'&&photo)} onClick={()=>{
+   if(tab==='Background')clearPhoto()
+   set({...look,[tab]:i})
+ }}>
  {tab==='Headwear'?<i style={{backgroundPosition:(i%4*100/3)+'% '+(i<4?0:100)+'%'}}/>:
  v.startsWith('#')?<em style={{background:v}}/>:null}
- {!v.startsWith('#')&&v}</button>)}</div>
+ {!v.startsWith('#')&&v}</button>)}</div></>}
  <button className="save" onClick={download}>Download PNG　↓</button>
  <footer>1080 × 1080 px　·　Square image with circular preview</footer>
  </aside></section></main>
