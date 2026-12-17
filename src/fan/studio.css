@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+body{background:#fcfaf6;color:#18294b;font:16px 'Avenir Next',system-ui,sans-serif}
+main{max-width:1090px;margin:auto;padding:0 4%}
+header,nav,.tools{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #dedad2;padding:24px 0;font-size:21px;letter-spacing:-1px}
+header span,small{font-size:11px;font-weight:800;letter-spacing:2px}
+header span:before{content:'';display:inline-block;background:repeating-conic-gradient(#18294b 0 25%,transparent 0 50%) 0/12px 12px;width:36px;height:12px;margin-right:10px}
+section{display:grid;grid-template-columns:1fr 1.14fr;gap:8%;align-items:center;min-height:78vh;padding:42px 0}
+canvas{width:100%;border-radius:50%;display:block;box-shadow:0 0 0 6px white,0 9px 40px #35261712}
+button{cursor:pointer;font:inherit;font-weight:650;color:inherit;border:none;background:none;padding:10px 0;font-size:14px}
+.tools{justify-content:center;gap:28px;margin-top:22px}
+small{color:#a24132}
+h1{font-size:clamp(30px,3.6vw,46px);margin:8px 0 22px;letter-spacing:-2px;line-height:1.1}
+nav{border-bottom:1px solid #dedad2}
+nav button{color:#726e68;border-bottom:3px solid transparent}
+nav [aria-pressed=true]{color:#18294b;border-color:#18294b}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0;min-height:220px;align-content:start}
+.grid button{border-radius:16px;background:white;border:2px solid transparent;font-size:12px;padding:6px 2px;min-height:58px}
+.grid [aria-pressed=true],.grid button:hover{border-color:#18294b}
+i,em{display:block;margin:auto}
+i{width:80%;aspect-ratio:1;background:url('/fan/looks.png') no-repeat;background-size:400% 200%;margin-bottom:4px}
+em{width:40px;height:40px;border-radius:50%;border:1px solid #0001}
+.save{background:#18294b;color:white;border-radius:40px;width:100%;padding:16px;font-size:16px}
+footer{text-align:center;color:#726e68;font-size:12px;margin-top:12px}
+@media(max-width:800px){
+section{display:block;padding:24px 0}article{max-width:min(62vw,32vh);margin:auto}
+aside{max-width:480px;margin:auto}small,h1{display:none}
+header{padding:15px 0;font-size:18px}button{font-size:12px}
+.tools{margin:8px 0;gap:14px}.grid{min-height:0;gap:6px;margin:14px 0}
+.grid button{font-size:10px}i{width:min(72px,95%)}}
