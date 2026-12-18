@@ -3,12 +3,21 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
 import './studio.css'
 
-const sheet = new Image()
-sheet.src = import.meta.env.BASE_URL+'fan/looks.png'
-const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black cap','Piastri 81']
-const shirts=['Ferrari red','Ferrari carbon','McLaren']
+const sheets=['looks','mercedes-redbull'].map(name=>{
+ const image=new Image()
+ image.src=import.meta.env.BASE_URL+'fan/'+name+'.png'
+ return image
+})
+function thumbnail(i:number){
+ return {backgroundImage:'url("'+sheets[Math.floor(i/8)].src+'")',
+   backgroundPosition:(i%4*100/3)+'% '+(i%8<4?0:100)+'%'}
+}
+const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black cap','Piastri 81',
+ 'Polar bear','Antonelli 12','Russell 63','Silver white','Bull','Hadjar 6','Max orange 3','Max navy 3']
+const shirts=['Ferrari red','Ferrari carbon','McLaren',
+ 'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
-const numbers=['None','16','44','4','81']
+const numbers=['None','16','44','4','81','12','63','6','3']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
@@ -16,6 +25,8 @@ const initial={Headwear:0,Outfit:0,Skin:0,Cheek:0,Background:1}
 const teams=[
  {name:'Ferrari',hats:[0,1,2,3],Outfit:0,color:'#d82532'},
  {name:'McLaren',hats:[4,5,6,7],Outfit:2,color:'#ff8700'},
+ {name:'Mercedes',hats:[8,9,10,11],Outfit:3,color:'#00a99e'},
+ {name:'Red Bull',hats:[12,13,14,15],Outfit:5,color:'#203d86'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
@@ -25,13 +36,17 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  ctx.save()
  ctx.scale(2.7,2.7)
  ctx.translate(-22,3)
- if(h===5){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
+ if(h===5 || h===12){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
  function tile(i:number){
    const layer=document.createElement('canvas')
    layer.width=443
    layer.height=429
    const buffer=layer.getContext('2d')!
-   buffer.drawImage(sheet,Math.round(i%4*443.5),i<4?6:452,443,429,0,0,443,429)
+   // Register each sheet at the same chin and collar line.
+   const row=i%8<4?0:1
+   const x=Math.round(i%4*443.5)
+   if(i<8)buffer.drawImage(sheets[0],x,row?452:6,443,429,0,0,443,429)
+   else buffer.drawImage(sheets[1],x,row?443:0,443,407,0,22,443,407)
    if(s){
      const pixels=buffer.getImageData(0,0,443,429)
      const d=pixels.data
@@ -48,7 +63,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    }
    ctx.drawImage(layer,0,0)
  }
- tile([1,3,6][o])
+ tile([1,3,6,9,10,12,13,14][o])
  ctx.save()
  ctx.beginPath()
  ctx.moveTo(0,320)
@@ -145,7 +160,7 @@ function Studio(){
    set({...look,Headwear:team.hats[0],Outfit:team.Outfit,Cheek:0})
    select('Headwear')
  }}>
- <i style={{backgroundPosition:team.hats[0]===0?'0 0':'0 100%'}}/>
+ <i style={thumbnail(team.hats[0])}/>
  <span style={{borderColor:team.color}}>{team.name} →</span>
  </button>)}</div></div>:<>
  {tab==='Background'&&<div className="upload">
@@ -166,11 +181,11 @@ function Studio(){
    if(tab==='Background')clearPhoto()
    set({...look,[tab]:i})
  }}>
- {tab==='Headwear'?<i style={{backgroundPosition:(i%4*100/3)+'% '+(i<4?0:100)+'%'}}/>:
+ {tab==='Headwear'?<i style={thumbnail(i)}/>:
  v.startsWith('#')?<em style={{background:v}}/>:null}
  {!v.startsWith('#')&&v}</button>)}</div></>}
  <button className="save" onClick={download}>Download PNG　↓</button>
  <footer>1080 × 1080 px　·　Square image with circular preview</footer>
  </aside></section></main>
 }
-sheet.decode().then(()=>createRoot(document.getElementById('root')!).render(<Studio/>)).catch(()=>{document.getElementById('root')!.textContent='Could not load the portrait sheet. Please reload.'})
+Promise.all(sheets.map(sheet=>sheet.decode())).then(()=>createRoot(document.getElementById('root')!).render(<Studio/>)).catch(()=>{document.getElementById('root')!.textContent='Could not load the portrait sheet. Please reload.'})

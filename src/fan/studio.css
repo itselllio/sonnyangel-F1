@@ -18,7 +18,7 @@ nav [aria-pressed=true]{color:#18294b;border-color:#18294b}
 .grid button{border-radius:16px;background:white;border:2px solid transparent;font-size:12px;padding:6px 2px;min-height:58px}
 .grid [aria-pressed=true],.grid button:hover{border-color:#18294b}
 i,em{display:block;margin:auto}
-i{width:80%;aspect-ratio:1;background:url('/fan/looks.png') no-repeat;background-size:400% 200%;margin-bottom:4px}
+i{width:80%;aspect-ratio:1;background-repeat:no-repeat;background-size:400% 200%;margin-bottom:4px}
 em{width:40px;height:40px;border-radius:50%;border:1px solid #0001}
 .save{background:#18294b;color:white;border-radius:40px;width:100%;padding:16px;font-size:16px}
 footer{text-align:center;color:#726e68;font-size:12px;margin-top:12px}
@@ -31,10 +31,10 @@ header{padding:15px 0;font-size:18px}button{font-size:12px}
 .teams,.upload{margin:18px 0}
 .teams h2{margin:0;font-size:20px}
 aside p{color:#71695f;font-size:13px;margin:6px 0 12px}
-.teams div{display:flex;gap:12px}
+.teams div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .teams button{flex:1;background:white;border-radius:16px;border:1px solid #eee7dd}
 .teams button:hover{border-color:#18294b}
-.teams i{width:105px}
+.teams i{width:min(80px,18vw)}
 .teams span{border-left:5px solid;padding-left:8px}
 .upload button{padding:9px 16px;border-radius:18px;background:#eee9df;margin-right:10px}
 .upload label{display:grid;grid-template-columns:95px 1fr;align-items:center;font-size:13px;min-height:32px}
