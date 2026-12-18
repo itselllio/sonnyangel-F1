@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
 import './studio.css'
 
-const sheets=['looks','mercedes-redbull'].map(name=>{
+const sheets=['looks','mercedes-redbull','alpine-williams'].map(name=>{
  const image=new Image()
  image.src=import.meta.env.BASE_URL+'fan/'+name+'.png'
  return image
@@ -13,11 +13,13 @@ function thumbnail(i:number){
    backgroundPosition:(i%4*100/3)+'% '+(i%8<4?0:100)+'%'}
 }
 const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black cap','Piastri 81',
- 'Polar bear','Antonelli 12','Russell 63','Silver white','Bull','Hadjar 6','Max orange 3','Max navy 3']
+ 'Polar bear','Antonelli 12','Russell 63','Silver white','Bull','Hadjar 6','Max orange 3','Max navy 3',
+ 'Bunny','Blue 43','Pink 43','Gasly 10','Dolphin','Albon 23','Sainz 55','Team cap']
 const shirts=['Ferrari red','Ferrari carbon','McLaren',
- 'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3']
+ 'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3',
+ 'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
-const numbers=['None','16','44','4','81','12','63','6','3']
+const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
@@ -27,6 +29,8 @@ const teams=[
  {name:'McLaren',hats:[4,5,6,7],Outfit:2,color:'#ff8700'},
  {name:'Mercedes',hats:[8,9,10,11],Outfit:3,color:'#00a99e'},
  {name:'Red Bull',hats:[12,13,14,15],Outfit:5,color:'#203d86'},
+ {name:'Alpine',hats:[16,17,18,19],Outfit:8,color:'#f493c6'},
+ {name:'Williams',hats:[20,21,22,23],Outfit:10,color:'#167cda'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
@@ -36,7 +40,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  ctx.save()
  ctx.scale(2.7,2.7)
  ctx.translate(-22,3)
- if(h===5 || h===12){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
+ if([5,12,16,20].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
  function tile(i:number){
    const layer=document.createElement('canvas')
    layer.width=443
@@ -46,7 +50,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    const row=i%8<4?0:1
    const x=Math.round(i%4*443.5)
    if(i<8)buffer.drawImage(sheets[0],x,row?452:6,443,429,0,0,443,429)
-   else buffer.drawImage(sheets[1],x,row?443:0,443,407,0,22,443,407)
+   else buffer.drawImage(sheets[Math.floor(i/8)],x,row?443:0,443,407,0,22,443,407)
    if(s){
      const pixels=buffer.getImageData(0,0,443,429)
      const d=pixels.data
@@ -63,7 +67,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    }
    ctx.drawImage(layer,0,0)
  }
- tile([1,3,6,9,10,12,13,14][o])
+ tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23][o])
  ctx.save()
  ctx.beginPath()
  ctx.moveTo(0,320)
