@@ -3,12 +3,15 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
 import './studio.css'
 
-const sheets=['looks','mercedes-redbull','alpine-williams','aston-audi','cadillac'].map(name=>{
+const sheets=['looks','mercedes-redbull','alpine-williams','aston-audi','cadillac','racingbulls-haas'].map(name=>{
  const image=new Image()
  image.src=import.meta.env.BASE_URL+'fan/'+name+'.png'
  return image
 })
-function thumbnail(i:number){
+// Cadillac occupies one row. Skip its duplicate row in the sprite sheet.
+function spriteIndex(index:number){return index<36?index:index+4}
+function thumbnail(index:number){
+ const i=spriteIndex(index)
  return {backgroundImage:'url("'+sheets[Math.floor(i/8)].src+'")',
    backgroundPosition:(i%4*100/3)+'% '+(i%8<4?0:100)+'%'}
 }
@@ -16,14 +19,16 @@ const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black 
  'Polar bear','Antonelli 12','Russell 63','Silver white','Bull','Hadjar 6','Max orange 3','Max navy 3',
  'Bunny','Blue 43','Pink 43','Gasly 10','Dolphin','Albon 23','Sainz 55','Team cap',
  'Swan','Green 14','Lime 14','Stroll black','Panda','Audi red','Bortoleto 5','Hülkenberg 27',
- 'Black cat','Bottas 77','Pérez white 11','Pérez black 11']
+ 'Black cat','Bottas 77','Pérez white 11','Pérez black 11',
+ 'Blue cow','Lawson 30','Lindblad 41','RB white','Eagle','Bearman 87','Ocon 31','Haas cap']
 const shirts=['Ferrari red','Ferrari carbon','McLaren',
  'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3',
  'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing',
  'Aston green','Alonso 14','Stroll 18','Audi grey','Bortoleto cream','Hülkenberg 27',
- 'Cadillac black','Cadillac white','Pérez 11']
+ 'Cadillac black','Cadillac white','Pérez 11',
+ 'RB team','Lawson 30','Lindblad 41','Haas team','Bearman 87','Ocon 31','Haas polo']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
-const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55','14','18','5','27','77','11']
+const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55','14','18','5','27','77','11','30','41','87','31']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
@@ -38,6 +43,8 @@ const teams=[
  {name:'Aston Martin',hats:[24,25,26,27],Outfit:14,color:'#00675d'},
  {name:'Audi',hats:[28,29,30,31],Outfit:17,color:'#e52a32'},
  {name:'Cadillac',hats:[32,33,34,35],Outfit:20,color:'#242426'},
+ {name:'Racing Bulls',hats:[36,37,38,39],Outfit:23,color:'#1756c7'},
+ {name:'Haas',hats:[40,41,42,43],Outfit:26,color:'#e21a31'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
@@ -47,8 +54,9 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  ctx.save()
  ctx.scale(2.7,2.7)
  ctx.translate(-22,3)
- if([5,12,16,20].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
- function tile(i:number){
+ if([5,12,16,20,36].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
+ function tile(index:number){
+   const i=spriteIndex(index)
    const layer=document.createElement('canvas')
    layer.width=443
    layer.height=429
@@ -74,7 +82,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    }
    ctx.drawImage(layer,0,0)
  }
- tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34][o])
+ tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
  ctx.save()
  ctx.beginPath()
  ctx.moveTo(0,320)
