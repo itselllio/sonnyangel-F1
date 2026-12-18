@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
 import './studio.css'
 
-const sheets=['looks','mercedes-redbull','alpine-williams'].map(name=>{
+const sheets=['looks','mercedes-redbull','alpine-williams','aston-audi','cadillac'].map(name=>{
  const image=new Image()
  image.src=import.meta.env.BASE_URL+'fan/'+name+'.png'
  return image
@@ -14,12 +14,16 @@ function thumbnail(i:number){
 }
 const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black cap','Piastri 81',
  'Polar bear','Antonelli 12','Russell 63','Silver white','Bull','Hadjar 6','Max orange 3','Max navy 3',
- 'Bunny','Blue 43','Pink 43','Gasly 10','Dolphin','Albon 23','Sainz 55','Team cap']
+ 'Bunny','Blue 43','Pink 43','Gasly 10','Dolphin','Albon 23','Sainz 55','Team cap',
+ 'Swan','Green 14','Lime 14','Stroll black','Panda','Audi red','Bortoleto 5','Hülkenberg 27',
+ 'Black cat','Bottas 77','Pérez white 11','Pérez black 11']
 const shirts=['Ferrari red','Ferrari carbon','McLaren',
  'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3',
- 'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing']
+ 'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing',
+ 'Aston green','Alonso 14','Stroll 18','Audi grey','Bortoleto cream','Hülkenberg 27',
+ 'Cadillac black','Cadillac white','Pérez 11']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
-const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55']
+const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55','14','18','5','27','77','11']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
@@ -31,6 +35,9 @@ const teams=[
  {name:'Red Bull',hats:[12,13,14,15],Outfit:5,color:'#203d86'},
  {name:'Alpine',hats:[16,17,18,19],Outfit:8,color:'#f493c6'},
  {name:'Williams',hats:[20,21,22,23],Outfit:10,color:'#167cda'},
+ {name:'Aston Martin',hats:[24,25,26,27],Outfit:14,color:'#00675d'},
+ {name:'Audi',hats:[28,29,30,31],Outfit:17,color:'#e52a32'},
+ {name:'Cadillac',hats:[32,33,34,35],Outfit:20,color:'#242426'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
@@ -67,7 +74,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    }
    ctx.drawImage(layer,0,0)
  }
- tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23][o])
+ tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34][o])
  ctx.save()
  ctx.beginPath()
  ctx.moveTo(0,320)
