@@ -78,13 +78,13 @@ const hats=['Pony','Leclerc 16','Hamilton 44','Carbon 44','Frog','Koala','Black 
  'Bunny','Blue 43','Pink 43','Gasly 10','Dolphin','Albon 23','Sainz 55','Team cap',
  'Swan','Green 14','Lime 14','Stroll black','Panda','Audi red','Bortoleto 5','Hülkenberg 27',
  'Black cat','Bottas 77','Pérez white 11','Pérez black 11',
- 'Blue cow','Lawson 30','Lindblad 41','RB white','Eagle','Bearman 87','Ocon 31','Haas cap']
+ 'Blue cow','Lawson 30','Lindblad 41','RB white','Eagle','Bearman 87','Ocon 31','Haas cap','Leo','Max Lion']
 const shirts=['Ferrari red','Ferrari carbon','McLaren',
  'Mercedes black','Mercedes white','Red Bull navy','Hadjar 6','Verstappen 3',
  'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing',
  'Aston green','Alonso 14','Stroll 18','Audi grey','Bortoleto cream','Hülkenberg 27',
  'Cadillac black','Cadillac white','Pérez 11',
- 'RB team','Lawson 30','Lindblad 41','Haas team','Bearman 87','Ocon 31','Haas polo']
+ 'RB team','Lawson 30','Lindblad 41','Haas team','Bearman 87','Ocon 31','Haas polo','Hoodie','Leo Knit','Racing Suit','Oracle Tee']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
 const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55','14','18','5','27','77','11','30','41','87','31']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
@@ -92,29 +92,36 @@ type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
 const initial={Headwear:0,Outfit:0,Skin:0,Cheek:0,Background:1}
 const teams=[
- {name:'Ferrari',hats:[0,1,2,3],Outfit:0,color:'#d82532'},
- {name:'McLaren',hats:[4,5,6,7],Outfit:2,color:'#ff8700'},
- {name:'Mercedes',hats:[8,9,10,11],Outfit:3,color:'#00a99e'},
- {name:'Red Bull',hats:[12,13,14,15],Outfit:5,color:'#203d86'},
- {name:'Alpine',hats:[16,17,18,19],Outfit:8,color:'#f493c6'},
- {name:'Williams',hats:[20,21,22,23],Outfit:10,color:'#167cda'},
- {name:'Aston Martin',hats:[24,25,26,27],Outfit:14,color:'#00675d'},
- {name:'Audi',hats:[28,29,30,31],Outfit:17,color:'#e52a32'},
- {name:'Cadillac',hats:[32,33,34,35],Outfit:20,color:'#242426'},
- {name:'Racing Bulls',hats:[36,37,38,39],Outfit:23,color:'#1756c7'},
- {name:'Haas',hats:[40,41,42,43],Outfit:26,color:'#e21a31'},
+ {name:'Ferrari',hats:[0,44,1,2,3],outfits:[0, 1, 30, 31, 32],color:'#d82532'},
+ {name:'McLaren',hats:[4,5,6,7],outfits:[2],color:'#ff8700'},
+ {name:'Mercedes',hats:[8,9,10,11],outfits:[3, 4],color:'#00a99e'},
+ {name:'Red Bull',hats:[12,45,13,14,15],outfits:[5, 6, 7, 33],color:'#203d86'},
+ {name:'Alpine',hats:[16,17,18,19],outfits:[8, 9],color:'#f493c6'},
+ {name:'Williams',hats:[20,21,22,23],outfits:[10, 11, 12, 13],color:'#167cda'},
+ {name:'Aston Martin',hats:[24,25,26,27],outfits:[14, 15, 16],color:'#00675d'},
+ {name:'Audi',hats:[28,29,30,31],outfits:[17, 18, 19],color:'#e52a32'},
+ {name:'Cadillac',hats:[32,33,34,35],outfits:[20, 21, 22],color:'#242426'},
+ {name:'Racing Bulls',hats:[36,37,38,39],outfits:[23, 24, 25],color:'#1756c7'},
+ {name:'Haas',hats:[40,41,42,43],outfits:[26, 27, 28, 29],color:'#e21a31'},
 ]
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
-function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null,style:Portrait|null){
+function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  const ctx=canvas.getContext('2d')!
  const {Headwear:h,Outfit:o,Skin:s,Cheek:n,Background:b}=look
  ctx.clearRect(0,0,1080,1080)
  ctx.save()
- if(style)drawPortrait(ctx,style,s,n)
- else{
- ctx.scale(2.7,2.7)
- ctx.translate(-22,3)
- if([5,12,16,20,36].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
+ const extended=o>=30
+ const side=extended?522:400
+ ctx.scale(1080/side,1080/side)
+ ctx.translate(side/2-222,extended?8:3)
+ if(!extended&&[5,12,16,20,36,44,45].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
+ // Align extended portraits with the original 443px layers at the chin.
+ function portrait(column:number){
+   const layer=document.createElement('canvas')
+   layer.width=layer.height=1080
+   drawPortrait(layer.getContext('2d')!,styles[column],s,0)
+   ctx.drawImage(layer,-39,-8,522,522)
+ }
  function tile(index:number){
    const i=spriteIndex(index)
    const layer=document.createElement('canvas')
@@ -142,18 +149,23 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null,styl
    }
    ctx.drawImage(layer,0,0)
  }
- tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
+ if(extended)portrait(o-30)
+ else tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
  ctx.save()
  ctx.beginPath()
- ctx.moveTo(0,320)
+ ctx.moveTo(-40,310)
  ctx.lineTo(145,320)
  ctx.quadraticCurveTo(221,360,298,320)
- ctx.lineTo(443,320)
- ctx.lineTo(443,0)
- ctx.lineTo(0,0)
+ ctx.lineTo(484,310)
+ ctx.lineTo(484,-10)
+ ctx.lineTo(-40,-10)
  ctx.closePath()
- ctx.clearRect(0,0,443,360)
- tile(h)
+ ctx.clip()
+ ctx.clearRect(-40,-10,530,370)
+ if(h===44)portrait(0)
+ else if(h===45)portrait(3)
+ else if(h===0&&extended)portrait(2)
+ else tile(h)
  ctx.restore()
  if(n){
    ctx.translate(284,274)
@@ -161,7 +173,6 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null,styl
    ctx.font='italic 900 18px Arial'
    ctx.fillStyle=s>=3?'#fff1cf':'#962e39'
    ctx.fillText(numbers[n],0,0)
- }
  }
  ctx.restore()
  ctx.save()
@@ -176,15 +187,28 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null,styl
  ctx.fillRect(0,0,1080,1080)
  ctx.restore()
 }
+function Preview({look,tab,index}:{look:typeof initial,tab:'Headwear'|'Outfit',index:number}){
+ const ref=useRef<HTMLCanvasElement>(null)
+ useLayoutEffect(()=>{
+   ref.current!.getContext('2d')!.clearRect(0,0,200,200)
+   const source=document.createElement('canvas')
+   source.width=source.height=1080
+   const outfit=tab==='Outfit'?index:look.Outfit
+   draw(source,{...look,[tab]:index,Cheek:0,Background:6},null)
+   const ctx=ref.current!.getContext('2d')!
+   const width=tab==='Headwear'?(outfit>=30?860:1050):(outfit>=30?840:760)
+   const height=tab==='Headwear'?width:(outfit>=30?420:230)
+   ctx.drawImage(source,(1080-width)/2,tab==='Headwear'?0:1080-height,width,height,0,(200-200*height/width)/2,200,200*height/width)
+ },[look,tab,index])
+ return <canvas className="sample" width="200" height="200" ref={ref} aria-hidden="true"/>
+}
 function Studio(){
  const canvas=useRef<HTMLCanvasElement>(null)
  const [look,set]=useState(initial)
- const [style,wear]=useState<Portrait|null>(null)
  const activeTeam=teams.find(team=>team.hats.includes(look.Headwear))!
  const teamHats=activeTeam.hats
- const presets=styles.filter(item=>item.team===activeTeam.name)
  function choices(tab:Tab){
-   return tab==='Headwear'?teamHats:options[tab].map((_,i)=>i)
+   return tab==='Headwear'?teamHats:tab==='Outfit'?activeTeam.outfits:options[tab].map((_,i)=>i)
  }
  function surprise(){
    const next={...look}
@@ -192,7 +216,6 @@ function Studio(){
      const pool=choices(tab)
      next[tab]=pool[Math.floor(Math.random()*pool.length)]
    }
-   wear(null)
    set(next)
  }
  const [tab,select]=useState<Tab|'Team'>('Team')
@@ -200,7 +223,7 @@ function Studio(){
  const [message,notify]=useState('')
  const request=useRef(0)
  const input=useRef<HTMLInputElement>(null)
- useLayoutEffect(()=>draw(canvas.current!,look,photo,style),[look,photo,style])
+ useLayoutEffect(()=>draw(canvas.current!,look,photo),[look,photo])
  function clearPhoto(){
    request.current++
    setPhoto(null)
@@ -224,14 +247,14 @@ function Studio(){
  function download(){
    const link=document.createElement('a')
    link.href=canvas.current!.toDataURL()
-   link.download='fan-studio-'+(style?.name??hats[look.Headwear])+'.png'
+   link.download='fan-studio-'+hats[look.Headwear]+'.png'
    link.click()
  }
  return <main>
  <header><b>Sonny Angel × F1</b><span>FAN STUDIO</span></header>
  <section><article>
  <canvas width="1080" height="1080" ref={canvas} aria-label="Avatar preview"/>
- <div className="tools"><button onClick={()=>{clearPhoto();wear(null);set(initial);select("Team")}}>↺ Reset</button>
+ <div className="tools"><button onClick={()=>{clearPhoto();set(initial);select("Team")}}>↺ Reset</button>
  <button onClick={surprise}>✦ Surprise me</button></div>
  </article><aside>
  <small>PADDOCK COLLECTION　 /　 01</small>
@@ -239,10 +262,9 @@ function Studio(){
  <nav><button aria-pressed={tab==='Team'} onClick={()=>select('Team')}>Team</button>{tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>select(t)}>{t}</button>)}</nav>
  {tab==='Team'?<div className="teams">
  <h2>Choose your team</h2>
- <p>Choose your team’s headwear, then mix in any outfit.</p>
+ <p>Pick a team to explore its headwear and outfits.</p>
  <div>{teams.map(team=><button key={team.name} onClick={()=>{
-   wear(null)
-   set({...look,Headwear:team.hats[0],Outfit:team.Outfit,Cheek:0})
+   set({...look,Headwear:team.hats[0],Outfit:team.outfits[0],Cheek:0})
    select('Headwear')
  }}>
  <i style={thumbnail(team.hats[0])}/>
@@ -261,20 +283,12 @@ function Studio(){
  <label key={key}>{key}<input type="range" min={key==='Zoom'?100:0} max={key==='Zoom'?300:100}
  value={photo[key]} onChange={e=>setPhoto({...photo,[key]:e.target.valueAsNumber})}/></label>)}
  </div>}
- {tab==='Headwear'&&presets.length>0&&<div className="presets">
- <p>Full looks · Headwear + outfit</p>
- {presets.map(item=><button key={item.name} aria-pressed={style===item} onClick={()=>wear(item)}>
- <i style={{backgroundImage:'url("'+portraits.src+'")',backgroundPosition:styles.indexOf(item)*100/3+'% 0'}}/>
- {item.name}</button>)}
- <p>Mix & match</p></div>}
- {tab==='Outfit'&&style&&<p>Choosing a shirt replaces the full look with your mix & match headwear.</p>}
  <div className="grid">{choices(tab).map(i=>({i,v:options[tab][i]})).map(({v,i})=>
- <button key={v} aria-label={tab+' '+v} aria-pressed={!(style&&(tab==="Headwear"||tab==="Outfit"))&&look[tab]===i&&!(tab==='Background'&&photo)} onClick={()=>{
+ <button key={v} aria-label={tab+' '+v} aria-pressed={look[tab]===i&&!(tab==='Background'&&photo)} onClick={()=>{
    if(tab==='Background')clearPhoto()
-   if(tab==='Headwear'||tab==='Outfit')wear(null)
    set({...look,[tab]:i})
  }}>
- {tab==='Headwear'?<i style={thumbnail(i)}/>:
+ {tab==='Headwear'||tab==='Outfit'?<Preview look={look} tab={tab} index={i}/>: 
  v.startsWith('#')?<em style={{background:v}}/>:null}
  {!v.startsWith('#')&&v}</button>)}</div></>}
  <button className="save" onClick={download}>Download PNG　↓</button>

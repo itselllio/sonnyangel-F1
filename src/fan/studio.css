@@ -44,8 +44,4 @@ aside p{color:#71695f;font-size:13px;margin:6px 0 12px}
 .teams div{grid-template-columns:repeat(3,minmax(0,1fr))}
 .teams span{font-size:clamp(10px,2.75vw,13px);padding-left:4px;border-width:3px}
 .grid button{overflow-wrap:anywhere}
-.presets p{margin:14px 0 6px;font-weight:650}
-.presets button{background:white;border:2px solid transparent;border-radius:14px;width:31%;margin-right:2%;padding:4px;font-size:12px}
-.presets button[aria-pressed=true]{border-color:#18294b}
-.presets i{width:62px;aspect-ratio:5/8;background-size:400% 100%}
-.presets+.grid{margin-top:6px;min-height:0}
+.grid .sample{width:92%;margin:auto;border-radius:10px;box-shadow:none}
