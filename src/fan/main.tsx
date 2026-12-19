@@ -1,10 +1,13 @@
 import {createRoot} from 'react-dom/client'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
+import {drivers,type Driver} from '../data/drivers'
 import './studio.css'
 
+const root=new URL(location.pathname.endsWith('/fan.html')?'./':'../',document.baseURI).href
+
 const portraits=new Image()
-portraits.src=import.meta.env.BASE_URL+'fan/fan-portraits.png'
+portraits.src=root+'fan/fan-portraits.png'
 const styles=[
  {name:'Leo Hoodie',team:'Ferrari',center:255,chin:457},
  {name:'Leo Knit',team:'Ferrari',center:735,chin:457},
@@ -63,7 +66,7 @@ function drawPortrait(ctx:CanvasRenderingContext2D,style:Portrait,tone:number,nu
 }
 const sheets=['looks','mercedes-redbull','alpine-williams','aston-audi','cadillac','racingbulls-haas'].map(name=>{
  const image=new Image()
- image.src=import.meta.env.BASE_URL+'fan/'+name+'.png'
+ image.src=root+'fan/'+name+'.png'
  return image
 })
 // Cadillac occupies one row. Skip its duplicate row in the sprite sheet.
@@ -84,13 +87,15 @@ const shirts=['Ferrari red','Ferrari carbon','McLaren',
  'Alpine blue','Alpine black','Williams navy','Albon 23','Sainz 55','Sainz racing',
  'Aston green','Alonso 14','Stroll 18','Audi grey','Bortoleto cream','Hülkenberg 27',
  'Cadillac black','Cadillac white','Pérez 11',
- 'RB team','Lawson 30','Lindblad 41','Haas team','Bearman 87','Ocon 31','Haas polo','Hoodie','Leo Knit','Racing Suit','Oracle Tee']
+ 'RB team','Lawson 30','Lindblad 41','Haas team','Bearman 87','Ocon 31','Haas polo','Hoodie','Leo Knit','Race Jacket','Oracle Tee','Racing Suit']
 const colors=['#ffdfcd','#f8edcc','#d5ead9','#cce5fa','#e4ddfa','#ffd8e1','#ffffff','#18294b']
 const numbers=['None','16','44','4','81','12','63','6','3','43','10','23','55','14','18','5','27','77','11','30','41','87','31']
 const options={Headwear:hats,Outfit:shirts,Skin:tones,Cheek:numbers,Background:colors}
 type Tab=keyof typeof options
 const tabs=Object.keys(options) as Tab[]
 const initial={Headwear:0,Outfit:0,Skin:0,Cheek:0,Background:1}
+const raceSuit=shirts.indexOf('Racing Suit')
+const helmets=new Map<number,Driver>()
 const teams=[
  {name:'Ferrari',hats:[0,44,1,2,3],outfits:[0, 1, 30, 31, 32],color:'#d82532'},
  {name:'McLaren',hats:[4,5,6,7],outfits:[2],color:'#ff8700'},
@@ -103,17 +108,89 @@ const teams=[
  {name:'Cadillac',hats:[32,33,34,35],outfits:[20, 21, 22],color:'#242426'},
  {name:'Racing Bulls',hats:[36,37,38,39],outfits:[23, 24, 25],color:'#1756c7'},
  {name:'Haas',hats:[40,41,42,43],outfits:[26, 27, 28, 29],color:'#e21a31'},
-]
+].map(team=>{
+ const id=team.name.toLowerCase().replace(' ','-')
+ for(const d of drivers.filter(d=>d.teamId===id)){
+   const index=hats.push('Helmet '+d.number)-1
+   helmets.set(index,d)
+   team.hats.push(index)
+ }
+ team.outfits.push(raceSuit)
+ return {...team,id}
+})
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
+function asset(path:string){
+ const img=new Image()
+ img.src=root+'images/'+path+'.png'
+ return img
+}
+const assets=new Map<string,HTMLImageElement>()
+function load(path:string){
+ let img=assets.get(path)
+ if(!img){
+   img=asset(path)
+   assets.set(path,img)
+ }
+ return img
+}
+function layers(look:typeof initial){
+ const d=helmets.get(look.Headwear)
+ if(d)return [load('final/'+d.id),load('final/'+d.id+'-skin')]
+ if(look.Outfit===raceSuit)return [load('suits/'+teams.find(t=>t.hats.includes(look.Headwear))!.id)]
+ return []
+}
+function useAvatar(ref:React.RefObject<HTMLCanvasElement|null>,look:typeof initial,paint:()=>void){
+ useLayoutEffect(()=>{
+   let active=true
+   const images=layers(look)
+   const canvas=ref.current!
+   if(images.every(img=>img.complete&&img.naturalWidth))paint()
+   else{
+     canvas.dataset.loading='true'
+     Promise.all(images.map(img=>img.decode())).then(()=>{
+       if(active){paint();delete canvas.dataset.loading}
+     }).catch(()=>{
+       if(active)canvas.dataset.loading='error'
+     })
+   }
+   return ()=>{active=false;delete canvas.dataset.loading}
+ })
+}
+function drawHelmet(ctx:CanvasRenderingContext2D,helmet:Driver,tone:number,fullSuit:boolean){
+ const image=load('final/'+helmet.id)
+ const mask=load('final/'+helmet.id+'-skin')
+ const chin=helmet.id==='leclerc'?140:137
+ ctx.save()
+ // Work in 224 × 300 source coordinates and follow the chin guard above the neck brace.
+ ctx.translate(222,348)
+ ctx.scale(2.7,2.7)
+ ctx.translate(-112,-chin)
+ if(!fullSuit)ctx.clip(new Path2D(`M0 0H224V110H158 Q112 ${2*chin-110} 66 110H0Z`))
+ ctx.drawImage(image,0,0,224,300)
+ if(tone){
+   const tint=document.createElement('canvas')
+   tint.width=image.width
+   tint.height=image.height
+   const layer=tint.getContext('2d')!
+   layer.drawImage(mask,0,0)
+   layer.globalCompositeOperation='source-in'
+   layer.fillStyle='#9b4222'
+   layer.fillRect(0,0,tint.width,tint.height)
+   ctx.globalCompositeOperation='multiply'
+   ctx.globalAlpha=tone*.17
+   ctx.drawImage(tint,0,0,224,300)
+ }
+ ctx.restore()
+}
 function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  const ctx=canvas.getContext('2d')!
  const {Headwear:h,Outfit:o,Skin:s,Cheek:n,Background:b}=look
  ctx.clearRect(0,0,1080,1080)
  ctx.save()
  const extended=o>=30
- const side=extended?522:400
+ const side=o===raceSuit?462:extended?522:400
  ctx.scale(1080/side,1080/side)
- ctx.translate(side/2-222,extended?8:3)
+ ctx.translate(side/2-222,o===raceSuit?12:extended?8:3)
  if(!extended&&[5,12,16,20,36,44,45].includes(h)){ctx.translate(222,397);ctx.scale(.89,.89);ctx.translate(-222,-397)}
  // Align extended portraits with the original 443px layers at the chin.
  function portrait(column:number){
@@ -149,26 +226,37 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    }
    ctx.drawImage(layer,0,0)
  }
- if(extended)portrait(o-30)
- else tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
- ctx.save()
- ctx.beginPath()
- ctx.moveTo(-40,310)
- ctx.lineTo(145,320)
- ctx.quadraticCurveTo(221,360,298,320)
- ctx.lineTo(484,310)
- ctx.lineTo(484,-10)
- ctx.lineTo(-40,-10)
- ctx.closePath()
- ctx.clip()
- ctx.clearRect(-40,-10,530,370)
- if(h===44)portrait(0)
- else if(h===45)portrait(3)
- else if(h===0&&extended)portrait(2)
- else tile(h)
- ctx.restore()
+ const helmet=helmets.get(h)
+ if(o===raceSuit&&helmet){
+   // Preserve the original neck brace and shadows when the outfit matches.
+   drawHelmet(ctx,helmet,s,true)
+ }else{
+   if(o===raceSuit)ctx.drawImage(layers(look)[0],-181,-125,806,1080)
+   else if(extended)portrait(o-30)
+   else tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
+   ctx.save()
+   ctx.beginPath()
+   ctx.moveTo(-40,310)
+   ctx.lineTo(145,320)
+   ctx.quadraticCurveTo(221,360,298,320)
+   ctx.lineTo(484,310)
+   ctx.lineTo(484,-10)
+   ctx.lineTo(-40,-10)
+   ctx.closePath()
+   ctx.clip()
+   ctx.clearRect(-40,-10,530,370)
+   if(!helmet){
+     if(h===44)portrait(0)
+     else if(h===45)portrait(3)
+     else if(h===0&&extended)portrait(2)
+     else tile(h)
+   }
+   ctx.restore()
+   if(helmet)drawHelmet(ctx,helmet,s,false)
+ }
  if(n){
-   ctx.translate(284,274)
+   if(helmet)ctx.translate(271,237)
+   else ctx.translate(284,274)
    ctx.rotate(-.18)
    ctx.font='italic 900 18px Arial'
    ctx.fillStyle=s>=3?'#fff1cf':'#962e39'
@@ -189,7 +277,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
 }
 function Preview({look,tab,index}:{look:typeof initial,tab:'Headwear'|'Outfit',index:number}){
  const ref=useRef<HTMLCanvasElement>(null)
- useLayoutEffect(()=>{
+ useAvatar(ref,{...look,[tab]:index},()=>{
    ref.current!.getContext('2d')!.clearRect(0,0,200,200)
    const source=document.createElement('canvas')
    source.width=source.height=1080
@@ -199,7 +287,7 @@ function Preview({look,tab,index}:{look:typeof initial,tab:'Headwear'|'Outfit',i
    const width=tab==='Headwear'?(outfit>=30?860:1050):(outfit>=30?840:760)
    const height=tab==='Headwear'?width:(outfit>=30?420:230)
    ctx.drawImage(source,(1080-width)/2,tab==='Headwear'?0:1080-height,width,height,0,(200-200*height/width)/2,200,200*height/width)
- },[look,tab,index])
+ })
  return <canvas className="sample" width="200" height="200" ref={ref} aria-hidden="true"/>
 }
 function Studio(){
@@ -223,7 +311,7 @@ function Studio(){
  const [message,notify]=useState('')
  const request=useRef(0)
  const input=useRef<HTMLInputElement>(null)
- useLayoutEffect(()=>draw(canvas.current!,look,photo),[look,photo])
+ useAvatar(canvas,look,()=>draw(canvas.current!,look,photo))
  function clearPhoto(){
    request.current++
    setPhoto(null)
@@ -245,6 +333,11 @@ function Studio(){
    }finally{URL.revokeObjectURL(url)}
  }
  function download(){
+   if(canvas.current!.dataset.loading){
+     notify(canvas.current!.dataset.loading==='error'?'Image unavailable. Please reload.':'Still loading. Please try again in a moment.')
+     return
+   }
+   notify('')
    const link=document.createElement('a')
    link.href=canvas.current!.toDataURL()
    link.download='fan-studio-'+hats[look.Headwear]+'.png'
@@ -291,6 +384,7 @@ function Studio(){
  {tab==='Headwear'||tab==='Outfit'?<Preview look={look} tab={tab} index={i}/>: 
  v.startsWith('#')?<em style={{background:v}}/>:null}
  {!v.startsWith('#')&&v}</button>)}</div></>}
+ {message&&tab!=="Background"&&<p role="status">{message}</p>}
  <button className="save" onClick={download}>Download PNG　↓</button>
  <footer>1080 × 1080 px　·　Square image with circular preview</footer>
  </aside></section></main>
