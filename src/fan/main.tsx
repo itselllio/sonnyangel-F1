@@ -1,3 +1,4 @@
+import {sourceFor,racingPortrait} from './racing'
 import {createRoot} from 'react-dom/client'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {tones} from '../data/teams'
@@ -121,7 +122,7 @@ const teams=[
 type Photo={image:HTMLImageElement,Zoom:number,Horizontal:number,Vertical:number}
 function asset(path:string){
  const img=new Image()
- img.src=root+'images/'+path+'.png'
+ img.src=root+'images/'+path+(path.startsWith('racing/')?'.webp':'.png')
  return img
 }
 const assets=new Map<string,HTMLImageElement>()
@@ -136,7 +137,7 @@ function load(path:string){
 function layers(look:typeof initial){
  const d=helmets.get(look.Headwear)
  if(d)return [load('final/'+d.id),load('final/'+d.id+'-skin')]
- if(look.Outfit===raceSuit)return [load('suits/'+teams.find(t=>t.hats.includes(look.Headwear))!.id)]
+ if(look.Outfit===raceSuit)return [load('racing/'+sourceFor(look.Headwear))]
  return []
 }
 function useAvatar(ref:React.RefObject<HTMLCanvasElement|null>,look:typeof initial,paint:()=>void){
@@ -227,12 +228,20 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
    ctx.drawImage(layer,0,0)
  }
  const helmet=helmets.get(h)
- if(o===raceSuit&&helmet){
+ if(o===raceSuit&&!helmet){
+   racingPortrait(ctx,layers(look)[0],h,s)
+   if(sourceFor(h)!==h){
+     ctx.save()
+     ctx.translate(0,4)
+     ctx.clip(new Path2D('M0 0 H444 V306 H312 Q222 375 132 306 H0 Z'))
+     tile(h)
+     ctx.restore()
+   }
+ }else if(o===raceSuit&&helmet){
    // Preserve the original neck brace and shadows when the outfit matches.
    drawHelmet(ctx,helmet,s,true)
  }else{
-   if(o===raceSuit)ctx.drawImage(layers(look)[0],-181,-125,806,1080)
-   else if(extended)portrait(o-30)
+   if(extended)portrait(o-30)
    else tile([1,3,6,9,10,12,13,14,17,18,20,21,22,23,24,25,27,28,29,31,32,33,34,36,37,38,40,41,42,43][o])
    ctx.save()
    ctx.beginPath()
@@ -256,6 +265,7 @@ function draw(canvas:HTMLCanvasElement,look:typeof initial,photo:Photo|null){
  }
  if(n){
    if(helmet)ctx.translate(271,237)
+   else if(o===raceSuit&&sourceFor(h)===h)ctx.translate(273,282)
    else ctx.translate(284,274)
    ctx.rotate(-.18)
    ctx.font='italic 900 18px Arial'
